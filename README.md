@@ -6,6 +6,8 @@ masks, and static and dynamic opcode analysis.
 
 ## Install and extract the data
 
+Download `datasets_iso.zip` from [Zenodo](https://doi.org/10.5281/zenodo.24630836).
+
 Run the commands below from the repository root. Use Python 3.12 for
 generation and testing; dynamic opcode analysis has separate requirements below.
 

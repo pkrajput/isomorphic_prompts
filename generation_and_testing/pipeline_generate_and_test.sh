@@ -54,8 +54,8 @@ Options:
   --config          Config YAML path (default: config.yaml)
   --resume          Resume from existing output
   --original        Use original datasets (default: ISO)
-  --iso_dec_only    ISO (dec only): oracle inputs, encoded outputs
-  --iso_enc_only    ISO (enc only): encoded inputs, original outputs
+  --iso_dec_only    Legacy oracle-assisted Full ISO (not input-only Dec-only)
+  --iso_enc_only    Legacy encode-only: original inputs, encoded outputs
   --fuzz TAG        Fuzzed variant: synonym_20, synonym_40, deadcode
   --iso_family      Isomorphism family: affine_int, base_conv, cubic_int (default: affine_int)
   --datasets_root   Datasets directory (default: ./datasets)

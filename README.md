@@ -1,252 +1,220 @@
-# Scaled Code LLMs Generalize through Narrow Channels
+# I/O transformation experiments for code language models
 
-Replication package for evaluating memorization and generalization in code LLMs
-using **I/O isomorphisms**, **encoder-side synonym fuzzing**, and **decoder-side
-contamination probing (CoDeC)**.
+Code and cohort manifests for the revised experiment. Benchmark data are prepared
+for a separate datasets-only deposit; no new DOI or publication is claimed here.
+Model outputs, outcome records, figures containing results, and credentials are
+not part of this update.
 
-<p align="center">
-  <img src="figs/methodology.png" alt="Methodology overview" width="95%"/>
-</p>
+## Validated cohorts
 
-> We evaluate three diagnostic axes across model scale: encoder-side synonym
-> fuzzing, decoder-side CoDeC contamination probing, and I/O isomorphisms with
-> opcode analysis. The isomorphism preserves the algorithmic task exactly while
-> isolating representational burden on both prompt processing and generation.
+| Benchmark | Source records | Main affine retained | Main excluded | Common affine/base/cubic | Common excluded | Additional exclusions vs affine |
+|---|---:|---:|---:|---:|---:|---:|
+| BigOBench | 640 | 621 | 19 | 577 | 63 | 44 |
+| EffiBench | 338 | 322 | 16 | 293 | 45 | 29 |
+| MBPP | 257 | 241 | 16 | 240 | 17 | 1 |
 
----
+BigOBench has 302 distinct problem IDs in the main cohort and 281 in the common
+cohort. Repeated IDs remain distinct records. Other retained datasets have one
+record per ID. Use `manifests/io_cohort_manifest.csv` for the main analysis and
+`manifests/alternative_row_mask.csv` for all four alternative-family conditions,
+including Original and Affine. Source indices are zero-based and are not the
+indices of filtered files. Row/prompt hashes and expected runner IDs accompany
+the alternative mask. MBPP's integer task IDs trigger the historical runner's
+`SHA256(source_file:row_index)[:16]` fallback ID.
 
-## Repository Structure
+The screen checks active transformations, supported test extraction, exact
+textual I/O round trips, stored-test reproduction, and prompt/contract agreement.
+Failing records are omitted without repairs. These are automated/scripted
+checks; the retained transformed prompts and contracts have NOT received human
+validation. It does not certify every benchmark
+oracle's semantics. Retention never uses candidate success. The independent
+alternative audit reproduced all prior main and common decisions unchanged.
+For mean success, compute `100 * mean_i(c_i / n_i)` over the same retained rows,
+normally with five saved completions per row; this is not any-pass rate.
 
-```
-.
-├── change_prompts/                 # Dataset transformation pipeline
-│   ├── adapters/                   # BigOBench, EffiBench, MBPP adapters
-│   ├── apply_isomorphisms.py       # Apply I/O isomorphisms to datasets
-│   ├── contracts.py                # Encoding contract generation
-│   ├── iso_transforms.py           # Affine, cubic, base-conversion transforms
-│   └── prompt_fuzzing.py           # Synonym fuzzing and dead-code insertion
-├── generation_and_testing/         # Code generation and evaluation
-│   ├── gen_models.py               # Multi-backend generation (Gemini, OpenRouter, HuggingFace)
-│   ├── run_unittests.py            # Execute test cases against generated code
-│   ├── compute_pass_at_k.py        # Unbiased pass@k estimator
-│   └── pipeline_generate_and_test.sh
-├── opcode_analysis/                # Static opcode entropy and JSD divergence
-│   ├── metric_ready.py             # Prepare generation+test data for analysis
-│   ├── extract_opcodes.py          # Opcode distributions via dis, per-problem JSD
-│   ├── compare_conditions.py       # JSD between orig and ISO opcode centroids
-│   └── run_metrics.sh
-├── codec/                          # CoDeC contamination probing
-│   ├── experiment.py               # Core CoDeC experiment logic (token log-likelihoods)
-│   ├── run_codec_scale_confirmation.py  # Run CoDeC across model scale axis
-│   ├── compare_codec_results.py    # Aggregate results into comparison tables
-│   ├── plot_codec_comparison.py    # Generate CoDeC figures
-│   ├── utils.py                    # Gemini / tokenization / alignment helpers
-│   └── requirements.txt
-├── analyze_results/                # Aggregate statistics and tables
-│   ├── bootstrap_ci.py             # 95% bootstrap CIs for pass@1 differences
-│   └── gen_table_with_ci.py        # LaTeX table generation
-├── datasets/                       # All benchmark variants (hosted on Zenodo)
-├── figs/                           # Key figures
-├── config.yaml                     # API keys (not committed)
-└── requirements.txt
-```
+## Conditions and preserved definitions
 
----
+- Full affine: `x' = 2*x - 94` for the archived seed-42 run, on both sides.
+- Base conversion: reinterpret a decimal integer's digit string in base 16
+  and emit its decimal value; for example, `42 -> 66`. Inversion formats the
+  encoded decimal value in hexadecimal and reads those digits as decimal.
+- Cubic: use the exact saved `x**3 + c` parameters and released inverse,
+  including its floating cube-root limitations; failed records are excluded.
+- Synonym-20% / Synonym-40% and dead-code variants retain the saved prompts.
+- Validated Enc-only: original inputs, encoded expected outputs.
+- Validated Dec-only: encoded inputs, original expected outputs.
 
-## Models
+The last two are the paired Gemma follow-up on **50 distinct retained tasks per
+benchmark**, with the same tasks in all conditions. They are implemented in
+`scripts/prepare_gemma_partial_followup.py`. Original worked examples remain as
+saved in Full ISO. BigOBench uses the saved Full-ISO public/private test suite;
+the archived Original additionally includes generated tests. This inherited
+suite difference must be reported when interpreting comparisons.
 
-| Model                         | Params | Backend     | CLI key              |
-|-------------------------------|--------|-------------|----------------------|
-| deepseek-coder-6.7b-instruct | 6.7B   | HuggingFace | `deepseek-coder-6.7b`|
-| Llama-3.1-8B-Instruct        | 8B     | HuggingFace | `llama-3.1-8b`       |
-| CodeLlama-13B-Instruct       | 13B    | HuggingFace | `codellama-13b`      |
-| StarCoder2-15B               | 15B    | HuggingFace | `starcoder2-15b`     |
-| Codestral-22B-v0.1           | 22B    | HuggingFace | `codestral-22b`      |
-| Qwen2.5-Coder-32B-Instruct   | 32B    | HuggingFace | `qwen2.5-coder-32b`  |
-| Llama-3.1-70B-Instruct       | 70B    | HuggingFace | `llama-3.1-70b`      |
-| gpt-4o-mini-2024-07-18       | ---    | OpenRouter  | `gpt-4o-mini`        |
-| gpt-4o-2024-08-06            | ---    | OpenRouter  | `gpt-4o`             |
-| gemini-2.0-flash             | ---    | Gemini API  | `gemini-2.0-flash`   |
-| gemini-2.5-flash             | ---    | Gemini API  | `gemini-2.5-flash`   |
+The historical `--iso_dec_only` / `--oracle_help_inputs` route is **oracle-assisted
+Full ISO**, with decoded examples and encoded outputs. Its legacy names and
+metadata are preserved for archived-run compatibility. It is not the validated
+input-only Dec-only condition. Do not relabel its old results.
 
----
+## Code layout
 
-## Evaluation Conditions
+- `change_prompts/`: preserved transformations, adapters and legacy prompt tools.
+- `generation_and_testing/`, `unittests/`: historical generation and oracle runners.
+- `opcode_analysis/`: recursive **static** disassembly diagnostics; these counts
+  describe compiled instructions and are not executed runtime counts.
+- `scripts/`: working revision runtime tracer, native callback, Gemma follow-up,
+  one-sided contract validation, paired summaries and figure generation.
+- `manifests/`: main/common row masks and revision-code source hashes.
+- `tests/test_revision_release.py`: small synthetic contract, static and runtime
+  checks. It never contacts a model API or launches a benchmark trace job.
 
-| Condition          | Description                                           | CLI flag / folder suffix     |
-|--------------------|-------------------------------------------------------|------------------------------|
-| **Original**       | Unmodified benchmark                                  | `--original`                 |
-| **ISO**            | Full I/O isomorphism (encode inputs + decode outputs) | (default)                    |
-| **ISO (enc only)** | Only outputs encoded; inputs unchanged                | `--iso_enc_only`             |
-| **ISO (dec only)** | Oracle-decoded inputs provided; outputs encoded       | `--iso_dec_only`             |
-| **Syn-20%**        | 20% WordNet synonym substitution                      | `--fuzz synonym_20`          |
-| **Syn-40%**        | 40% WordNet synonym substitution                      | `--fuzz synonym_40`          |
+## Local setup
 
-Ablation ISO families: `--iso_family affine_int` (default), `base_conv`, `cubic_int`.
-Length control: `--fuzz deadcode`.
+Install `requirements.txt` in your own environment. Dynamic opcode analysis is
+pinned to **CPython 3.14.10**, Linux Landlock ABI >=3, and `libseccomp.so.2`.
+The original oracle worker uses the system `/usr/bin/python3` (3.12 in the saved
+run); static opcode diagnostics must record their own Python version.
 
----
-
-## Opcode Entropy KDE
-
-<p align="center">
-  <img src="figs/kde_bigobench_gemini20.png" width="80%"/>
-</p>
-
-<p align="center">
-  <img src="figs/kde_effibench_gemini20.png" width="80%"/>
-</p>
-
-<p align="center">
-  <img src="figs/kde_mbpp_gemini20.png" width="80%"/>
-</p>
-
----
-
-## CoDeC Contamination Probing
-
-<p align="center">
-  <img src="figs/codec_scores.png" width="65%"/>
-</p>
-
-<p align="center">
-  <img src="figs/codec_auc.png" width="65%"/>
-</p>
-
----
-
-## Setup
-
-```bash
-pip install -r requirements.txt
+```sh
+export EMSE_ARCHIVE_ROOT=/path/to/recovered/experiments/feb
+export EMSE_PYTHON314=/path/to/python3.14
+"$EMSE_PYTHON314" scripts/build_dynamic_native.py
+python -m unittest discover -s tests -v
+"$EMSE_PYTHON314" -m unittest discover -s tests -v
 ```
 
-Create `config.yaml`:
+`EMSE_ARCHIVE_ROOT` defaults to this repository and must contain `datasets/`,
+`results/` and the original `unittests/` modules. Archived jobs require original
+source-row ordering. Do not point those jobs at compacted filtered datasets
+without mapping their indices back through the masks. Locally generated evidence
+and native binaries are ignored by Git.
 
-```yaml
-api_key: "your-gemini-api-key"
-openrouter_api_key: "your-openrouter-api-key"
-hf_token: "your-huggingface-token"    # optional, for gated models
+## Recheck the masks and start from the released data
+
+The actual independent validator is included as `scripts/validate_io_datasets.py`.
+It derives all three family masks from the source payloads using the released
+methods, regenerates saved tests and contracts, checks exact inverse/forward
+round trips and MBPP support/syntax, then compares its newly derived decisions
+with the frozen manifests. It does not infer validity from those manifests.
+Use the **unfiltered** original source archive to reproduce exclusions:
+
+```sh
+python scripts/validate_io_datasets.py --archive-root /path/to/original/archive \
+  --output evidence/revalidated_io
 ```
 
-Download the datasets from Zenodo and place them under `datasets/`.
+The default requires datasets only. `--verify-saved-prompts` additionally checks
+saved Gemini base/cubic log identities if available; `--write-filtered` exports
+the four common datasets. `prepare_dataset_release.py` packages already-verified
+masks, which is a separate step from validation.
 
----
+Users starting with the extracted new dataset release can run fresh generation
+and testing directly. The staging utility gives the historical runner its
+expected folder names and writes a mapping from **new filtered** row indices to
+original archive indices. Use a new result directory; never resume an old run
+with compacted data. This MBPP example needs no old generations or outcomes:
 
-## Reproducing the Experiments
-
-### Step 1: Generate Isomorphic Datasets
-
-Transformed datasets are provided on Zenodo. To regenerate from scratch:
-
-```bash
-for DATASET in bigobench effibench mbpp; do
-  # Affine isomorphism (all variants)
-  python change_prompts/apply_isomorphisms.py \
-    --dataset $DATASET --iso_family affine_int --seed 42
-  python change_prompts/apply_isomorphisms.py \
-    --dataset $DATASET --iso_family affine_int --seed 42 --oracle_help_inputs
-  python change_prompts/apply_isomorphisms.py \
-    --dataset $DATASET --iso_family affine_int --seed 42 --encode_only
-
-  # Ablation families
-  python change_prompts/apply_isomorphisms.py \
-    --dataset $DATASET --iso_family base_conv --seed 42
-  python change_prompts/apply_isomorphisms.py \
-    --dataset $DATASET --iso_family cubic_int --seed 42
-
-  # Synonym fuzzing
-  python change_prompts/prompt_fuzzing.py --dataset $DATASET --mode synonym --fuzz_level 0.2
-  python change_prompts/prompt_fuzzing.py --dataset $DATASET --mode synonym --fuzz_level 0.4
-
-  # Dead-code insertion (length control)
-  python change_prompts/prompt_fuzzing.py --dataset $DATASET --mode deadcode --num_blocks 3
-done
+```sh
+python scripts/stage_filtered_run.py --release-root /path/to/extracted-release \
+  --cohort main_affine --dataset mbpp --conditions original iso_affine \
+  --output datasets/new_mbpp_main
+# Supply your own config.yaml credentials before explicitly starting inference.
+bash generation_and_testing/pipeline_generate_and_test.sh \
+  --dataset mbpp --model gemini-2.0-flash --original \
+  --datasets_root datasets/new_mbpp_main --out_dir results/new_mbpp_main
+bash generation_and_testing/pipeline_generate_and_test.sh \
+  --dataset mbpp --model gemini-2.0-flash \
+  --datasets_root datasets/new_mbpp_main --out_dir results/new_mbpp_main
 ```
 
-### Step 2: Run All Models x All Conditions
+For the family comparison, stage `--cohort alternative_common --conditions
+original iso_affine iso_base_conv iso_cubic`; all four then have the same rows.
+Add `--iso_family base_conv` or `--iso_family cubic_int` to the runner for those
+conditions. Preserve `row_index_map.csv` with the new outputs. These are new
+inference commands, not part of release verification. Frozen Enc-only/Dec-only
+payloads remain a separate 50-task-per-dataset follow-up.
 
-```bash
-for MODEL in gemini-2.0-flash gemini-2.5-flash gpt-4o gpt-4o-mini \
-             deepseek-coder-6.7b llama-3.1-8b codellama-13b starcoder2-15b \
-             codestral-22b qwen2.5-coder-32b llama-3.1-70b; do
-  for DATASET in bigobench effibench mbpp; do
-    # All 6 conditions
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --original --resume
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --resume
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --iso_enc_only --resume
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --iso_dec_only --resume
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --fuzz synonym_20 --resume
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --fuzz synonym_40 --resume
-  done
-done
+## Reproduce from saved records
+
+Place the saved, identity-verified `saved_outcomes.csv` in
+`evidence/recovered_data/`; it is an explicit external input, not distributed here.
+It contains Model, Dataset, Condition, RowIndex, CompletionIndex, RecordID,
+Retained and Pass columns. Provide the matching saved source generations under
+`EMSE_ARCHIVE_ROOT/results/`. Resolve repeated completion keys consistently with
+the original audit (last saved matching entry); segregate early `H[...]` base
+prototypes before joining and verify final prompt/parameters.
+
+The full tracer preserves every observation's multiplicity while caching
+identical code plus identical effective oracle. It traces generated Python
+regions recursively, excludes runner/library internals, and records failed or
+censored coverage separately. Static counters, native-library internals and
+runtime instruction counts must not be conflated.
+
+```sh
+# These commands execute saved candidate code; run only when ready.
+python scripts/run_dynamic_opcode_full.py --prepare-only
+python scripts/run_dynamic_opcode_full.py --workers 16
+python scripts/summarize_dynamic_opcode_full.py
+python scripts/plot_dynamic_opcode_full.py --paper
 ```
 
-### Step 3: ISO Family Ablation
+The fixed historical scope is five models, four conditions and 118,400 saved
+completion observations. The assertions intentionally reject incomplete inputs.
+Gemma tracing uses `run_gemma_dynamic_opcode.py`; the combined final plots are
+produced by `plot_five_model_dynamic.py`. These figure scripts read locally
+computed summaries and write local PDFs/PNGs; this repository update contains
+no computed model results.
 
-```bash
-for MODEL in gemini-2.0-flash codestral-22b qwen2.5-coder-32b; do
-  for DATASET in bigobench effibench mbpp; do
-    for FAMILY in base_conv cubic_int; do
-      ./generation_and_testing/pipeline_generate_and_test.sh \
-        --dataset $DATASET --model $MODEL --iso_family $FAMILY --resume
-    done
-  done
-done
+## Gemma follow-up
+
+`prepare_gemma_followup.py` reproduces the frozen seed-42, 50-ID-per-benchmark
+selection and exact archived prompts/oracles. Prefer the already-frozen
+model-independent prompt/oracle payloads supplied with the dataset release.
+Place the base and partial payloads/design files in their corresponding
+`evidence/gemma_architecture_followup/` and
+`evidence/gemma_partial_contract_followup/` directories. No sampling uses results.
+
+`prepare_gemma_partial_followup.py` reproduces and inverts each test side before
+mixing Original and Full ISO. It retains baseline outcome hashes for later paired
+analysis; those outcomes must be provided locally. Calibrate the one-sided
+oracle harness with twelve synthetic correct/wrong-side cases:
+
+```sh
+python scripts/analyze_gemma_partial_followup.py --calibrate
 ```
 
-### Step 4: Dead-Code Length Control
+Generation is an explicit separate action and can incur API costs. The runner
+reads `GOOGLE_API_KEY` or `GEMINI_API_KEY` from the environment; it never reads a
+personal credential database. `run_gemma_followup.py --models ...` and
+`run_gemma_partial_followup.py --models ...` resume the frozen design. Analysis
+uses `analyze_gemma_followup.py` and `analyze_gemma_partial_followup.py`; do not
+substitute any-pass rate for the per-record mean. This release preparation made
+no model requests and ran no large trace job.
 
-```bash
-for MODEL in gemini-2.0-flash codestral-22b llama-3.1-70b; do
-  for DATASET in bigobench mbpp; do
-    ./generation_and_testing/pipeline_generate_and_test.sh \
-      --dataset $DATASET --model $MODEL --fuzz deadcode --resume
-  done
-done
+## Release status and licensing
+
+Code changes are prepared for review. The datasets-only deposit is staged
+separately and has not been uploaded or published. Creator metadata and upstream
+redistribution/license terms must be confirmed before that deposit is submitted;
+no blanket license is inferred for the combined benchmark records. Coauthor
+rescoring of Codestral/Qwen on the common alternative cohort remains pending.
+
+The prior public [dataset deposit](https://zenodo.org/records/19248561) states
+CC-BY-4.0 and creator “Anonymous, Anonymous”. It supplies provenance, not an
+identified author list or a DOI for the planned independent deposit.
+
+The validated deposit excludes the historical oracle-assisted archive because
+some main-mask rows lack transformed tests. Its legacy code remains available
+for archive interpretation; it is not included as validated released data.
+
+To reconstruct the data-only archive after the validator succeeds:
+
+```sh
+python scripts/prepare_dataset_release.py --archive-root /path/to/unfiltered/archive \
+  --followup-root /path/to/frozen-followup-parent \
+  --validation-summary evidence/revalidated_io/validation_summary.json \
+  --output /path/to/deposit-staging
 ```
 
-### Step 5: Opcode Analysis
-
-```bash
-./opcode_analysis/run_metrics.sh \
-  --model gemini-2.0-flash --datasets bigobench,effibench,mbpp
-```
-
-### Step 6: CoDeC Contamination Probing
-
-```bash
-cd codec
-pip install -r requirements.txt
-
-# Run across the full scale axis
-python run_codec_scale_confirmation.py --models all \
-  --seen-datasets hackernews,wikipedia \
-  --unseen-datasets gpqa_diamond,livecodebench_v5
-
-# Aggregate and plot
-python compare_codec_results.py --results-dir results
-python plot_codec_comparison.py --csv comparison.csv
-```
-
-### Step 7: Bootstrap CIs
-
-```bash
-python analyze_results/bootstrap_ci.py
-```
-
----
-
-## Transform Families
-
-| Family               | CLI name     | Transform     | Inverse            |
-|----------------------|--------------|---------------|--------------------|
-| **Affine** (primary) | `affine_int` | x' = a·x + b | x = (x' − b) / a  |
-| **Base conversion**  | `base_conv`  | Decimal→base-b| Base-b→decimal     |
-| **Cubic polynomial** | `cubic_int`  | x' = x³ + c  | x = ∛(x' − c)     |
+The staging directory must already contain the reviewed `README.txt` and
+`SOURCE_AND_LICENSE_STATUS.json` distributed alongside the prepared deposit.

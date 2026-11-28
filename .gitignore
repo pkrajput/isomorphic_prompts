@@ -23,3 +23,11 @@ prompt_stats/
 analyze_results/plots/
 analyze_results/data/
 generation_and_testing/gen_gemini.py
+
+# Local follow-up artifacts and native build products
+evidence/
+figures_dynamic*/
+*.so
+build/
+.env
+.venv/

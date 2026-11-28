@@ -1341,9 +1341,9 @@ def main():
     parser.add_argument("--original", action="store_true",
                         help="Use original (non-perturbed) datasets")
     parser.add_argument("--iso_dec_only", action="store_true",
-                        help="ISO (dec only): original inputs, encoded outputs + oracle decoded inputs")
+                        help="Legacy oracle-assisted Full ISO: encoded inputs/outputs plus decoded examples; not input-only Dec-only")
     parser.add_argument("--iso_enc_only", action="store_true",
-                        help="ISO (enc only): encoded inputs, original outputs")
+                        help="Legacy encode-only archive: original inputs, encoded outputs")
     parser.add_argument("--iso_family", type=str, default="affine_int",
                         choices=["affine_int", "base_conv", "cubic_int"],
                         help="Isomorphism family (default: affine_int)")

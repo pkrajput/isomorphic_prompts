@@ -14,9 +14,6 @@ import types
 import warnings
 from collections import Counter
 
-import numpy as np
-import pandas as pd
-from scipy.spatial.distance import jensenshannon
 
 
 def extract_opcodes(code, core_start_line):
@@ -34,8 +31,12 @@ def extract_opcodes(code, core_start_line):
             curr_co = stack.pop()
             last_line = -1
             for instr in dis.get_instructions(curr_co):
-                if instr.starts_line is not None:
-                    last_line = instr.starts_line
+                # Python 3.14 starts_line is a boolean, not a line number.
+                # positions.lineno also works on 3.11-3.13 and preserves the
+                # source-region cutoff while visiting nested code objects.
+                line = instr.positions.lineno
+                if line is not None:
+                    last_line = line
                 if last_line >= core_start_line:
                     ops[instr.opname] += 1
             for const in curr_co.co_consts:
@@ -51,6 +52,8 @@ def extract_opcodes(code, core_start_line):
 
 def compute_jsd(solutions_df):
     """Return (mean_jsd, centroid_dict) for a group of solutions."""
+    import numpy as np
+    from scipy.spatial.distance import jensenshannon
     all_ops = set()
     for ops in solutions_df["opcodes"]:
         if ops:
@@ -92,6 +95,7 @@ def compute_jsd(solutions_df):
 
 
 def main():
+    import pandas as pd
     parser = argparse.ArgumentParser(
         description="Compute per-problem opcode distributions and JSD.")
     parser.add_argument("--ready_jsonl", required=True)

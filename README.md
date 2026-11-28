@@ -6,7 +6,7 @@ masks, and static and dynamic opcode analysis.
 
 ## Install and extract the data
 
-Download `datasets_iso.zip` from [Zenodo](https://doi.org/10.5281/zenodo.24630836).
+Download `datasets_iso_updated.zip` from [Zenodo](https://doi.org/10.5281/zenodo.24636389).
 
 Run the commands below from the repository root. Use Python 3.12 for
 generation and testing; dynamic opcode analysis has separate requirements below.
@@ -15,7 +15,7 @@ generation and testing; dynamic opcode analysis has separate requirements below.
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-unzip /path/to/datasets_iso.zip -d datasets/release
+unzip /path/to/datasets_iso_updated.zip -d datasets/release
 ```
 
 The separate dataset archive contains benchmark JSONL files under `BigOBench/`,

@@ -33,7 +33,6 @@ def csv_bytes(rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive-root',type=Path,required=True)
-    parser.add_argument('--followup-root',type=Path,required=True,help='Directory containing the two frozen gemma_*_followup directories')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--validation-summary',type=Path,required=True,help='Successful validate_io_datasets.py validation_summary.json')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=True)
@@ -53,7 +52,8 @@ def main():
             for condition in MAIN+['iso_base_conv','iso_cubic']:
                 cohort='alternative_common' if condition in ('iso_base_conv','iso_cubic') else 'main_affine'
                 source,=(args.archive_root/'datasets'/folder/condition).glob('*.jsonl')
-                name=f'datasets/{cohort}/{ds}/{condition}.jsonl'
+                filename = source.name.replace('prompts_tests_python3', 'prompts_tests') if ds == 'effibench' else source.name
+                name=f'{folder}/{condition}/{filename}'
                 sourcefiles.append({'dataset':ds,'condition':condition,'source_file':str(source.relative_to(args.archive_root)),'source_sha256':sha(source),'bytes':source.stat().st_size})
                 h=hashlib.sha256();kept=0;seen=0;ids=set()
                 with z.open(name,'w') as out,source.open() as stream:
@@ -69,24 +69,6 @@ def main():
                 assert len(ids)==(commonids if cohort=='alternative_common' else mainids)
                 checksums[name]=h.hexdigest();files.append({'file':name,'records':kept,'distinct_ids':len(ids),'sha256':h.hexdigest(),'source_records':n,'condition':condition,'cohort':cohort})
                 print(ds,condition,kept,flush=True)
-        for directory in ('gemma_architecture_followup','gemma_partial_contract_followup'):
-            source=args.followup_root/directory
-            design=json.loads((source/'design.json').read_text());payload=source/'prompts_and_oracles.jsonl'
-            assert sha(payload)==design['payload_sha256']
-            rows=[json.loads(l) for l in payload.open()]
-            for ds in DATASETS:
-                selected=[r for r in rows if r['dataset']==ds]
-                assert len({r['problem_id'] for r in selected})==50
-                assert all(mainmask[(ds,r['row_index'])]['Decision']=='retain' for r in selected)
-            for r in rows:
-                assert hashlib.sha256(r['prompt'].encode()).hexdigest()==r['prompt_sha256']
-                assert not {'generated_solution','raw_llm_output','pass','response'} & r.keys()
-            for filename in ['design.json','prompts_and_oracles.jsonl']:
-                write(f'followup/{directory}/{filename}',(source/filename).read_bytes())
-            if directory=='gemma_partial_contract_followup':
-                validation=json.loads((source/'contract_validation.json').read_text());assert validation['passed']
-                write(f'followup/{directory}/contract_validation.json',(source/'contract_validation.json').read_bytes())
-            files.append({'file':f'followup/{directory}/prompts_and_oracles.jsonl','records':len(rows),'distinct_tasks':150,'conditions':design['conditions'],'sha256':sha(payload)})
         write('validation/automated_io_summary.json',args.validation_summary.read_bytes())
         write('manifests/main_affine_mask.csv',csv_bytes(mainrows))
         write('manifests/common_alternative_mask.csv',csv_bytes(commonrows))

@@ -17,8 +17,8 @@
     "file": "scripts/dynamic_opcode_worker.py",
     "source_revision_file": "scripts/dynamic_opcode_worker.py",
     "source_sha256": "b4cc5950a5e7a39d1c80d694d76141232bc75092bad6eb1c3e2c5c3551eae305",
-    "release_sha256": "b4cc5950a5e7a39d1c80d694d76141232bc75092bad6eb1c3e2c5c3551eae305",
-    "changes": "Unchanged implementation"
+    "release_sha256": "a44a4876ab7ca89eecc011606f03bf12ac755317da6ead6f88cbeaaa04b5fd4d",
+    "changes": "Imports the generic candidate test worker; counting and sandbox behavior unchanged"
   },
   {
     "file": "scripts/dynamic_opcode_io_worker.py",
@@ -28,18 +28,11 @@
     "changes": "Unchanged implementation"
   },
   {
-    "file": "scripts/gemma_test_worker.py",
-    "source_revision_file": "scripts/gemma_test_worker.py",
-    "source_sha256": "2c2c7568286df68cfcbdc5ede236fae09ba81c8c93fa2fc6089b10489ffda216",
-    "release_sha256": "261008086aafc0975edde34237ab393d948a408e955c9ca830fa5bd92454260d",
-    "changes": "Archive root / Python executable configurable; cohort path portable; Gemma key from explicit environment"
-  },
-  {
     "file": "scripts/run_dynamic_opcode_full.py",
     "source_revision_file": "scripts/run_dynamic_opcode_full.py",
     "source_sha256": "01d510f5e6d252874fd178d457e785246298e8606accd9f05ccedb2756fd61aa",
     "release_sha256": "dc8ee72f751f4ccb63c2060ffbf1da9b005945af55e8d9fc71df22974513de9c",
-    "changes": "Archive root / Python executable configurable; cohort path portable; Gemma key from explicit environment"
+    "changes": "Archive root, Python executable and cohort paths configurable"
   },
   {
     "file": "scripts/summarize_dynamic_opcode_full.py",
@@ -56,73 +49,10 @@
     "changes": "Unchanged implementation"
   },
   {
-    "file": "scripts/plot_five_model_dynamic.py",
-    "source_revision_file": "scripts/plot_five_model_dynamic.py",
-    "source_sha256": "7723de2dc4db8386e0509fccdf6eef2b3bd764ab809e423e791dbc157abd5d53",
-    "release_sha256": "7723de2dc4db8386e0509fccdf6eef2b3bd764ab809e423e791dbc157abd5d53",
-    "changes": "Unchanged implementation"
-  },
-  {
     "file": "scripts/plot_dynamic_complexity_controls.py",
     "source_revision_file": "scripts/plot_dynamic_complexity_controls.py",
     "source_sha256": "9136138c9a5702776dcced274ac04cc5dd57b52f18a0ac1221f7adbd25f115b4",
     "release_sha256": "9136138c9a5702776dcced274ac04cc5dd57b52f18a0ac1221f7adbd25f115b4",
-    "changes": "Unchanged implementation"
-  },
-  {
-    "file": "scripts/prepare_gemma_followup.py",
-    "source_revision_file": "scripts/prepare_gemma_followup.py",
-    "source_sha256": "c3b8e86c504ad238a331af9ae9b55f5265d3a6f408142210b9e5ae4009ea19e8",
-    "release_sha256": "4a3151fc6b73094d94c23b92e076e0a27a998e7274354a3b19914ea4f92a4b41",
-    "changes": "Archive root / Python executable configurable; cohort path portable; Gemma key from explicit environment"
-  },
-  {
-    "file": "scripts/run_gemma_followup.py",
-    "source_revision_file": "scripts/run_gemma_followup.py",
-    "source_sha256": "3623fd0bfb085408bf0f673637321b096710e659f77f7136f713083d3dcf522b",
-    "release_sha256": "b7139fc13043d7fe4429d2ef520f581a4ea28c921278ec81fa7a9b4ea7901cdc",
-    "changes": "Archive root / Python executable configurable; cohort path portable; Gemma key from explicit environment"
-  },
-  {
-    "file": "scripts/analyze_gemma_followup.py",
-    "source_revision_file": "scripts/analyze_gemma_followup.py",
-    "source_sha256": "bd7da46cce0e1d77eda1767fd882424b649d497c70a4d8367b59569d8f004881",
-    "release_sha256": "1ba925d32100deba0916fc228b2a2d8be93db38477f0c80bf8850bab17552154",
-    "changes": "Archive root / Python executable configurable; cohort path portable; Gemma key from explicit environment"
-  },
-  {
-    "file": "scripts/gemma_static_analysis.py",
-    "source_revision_file": "scripts/gemma_static_analysis.py",
-    "source_sha256": "bbda08e03db91cba78d019de230ffbb1371484b6e60611e1332d72271ef4b1ce",
-    "release_sha256": "bbda08e03db91cba78d019de230ffbb1371484b6e60611e1332d72271ef4b1ce",
-    "changes": "Unchanged implementation"
-  },
-  {
-    "file": "scripts/prepare_gemma_partial_followup.py",
-    "source_revision_file": "scripts/prepare_gemma_partial_followup.py",
-    "source_sha256": "2abc969b0ade3d248819084437fbce17860d690fb157d97e862c1249e58418a9",
-    "release_sha256": "2abc969b0ade3d248819084437fbce17860d690fb157d97e862c1249e58418a9",
-    "changes": "Unchanged implementation"
-  },
-  {
-    "file": "scripts/run_gemma_partial_followup.py",
-    "source_revision_file": "scripts/run_gemma_partial_followup.py",
-    "source_sha256": "fbe795ad252133ce18c8577951f5b26a271aac341fc5aaa2376e804c1d0a1829",
-    "release_sha256": "fbe795ad252133ce18c8577951f5b26a271aac341fc5aaa2376e804c1d0a1829",
-    "changes": "Unchanged implementation"
-  },
-  {
-    "file": "scripts/analyze_gemma_partial_followup.py",
-    "source_revision_file": "scripts/analyze_gemma_partial_followup.py",
-    "source_sha256": "2f852cc451420b3227e9ba8e6870f325a166268c3b79608a0630f2b1ad807536",
-    "release_sha256": "2f852cc451420b3227e9ba8e6870f325a166268c3b79608a0630f2b1ad807536",
-    "changes": "Unchanged implementation"
-  },
-  {
-    "file": "scripts/run_gemma_dynamic_opcode.py",
-    "source_revision_file": "scripts/run_gemma_dynamic_opcode.py",
-    "source_sha256": "a7cfa32d05dd53247b7c73340826fcae05967215dbae7a79ff3b44abc61c0e84",
-    "release_sha256": "a7cfa32d05dd53247b7c73340826fcae05967215dbae7a79ff3b44abc61c0e84",
     "changes": "Unchanged implementation"
   },
   {
@@ -131,5 +61,15 @@
     "source_sha256": "09428a6fd59135eccc08558bed755e7c70d39a69afe6883c4ffbd4366a88aa77",
     "release_sha256": "76e90a37ea0c08f8abce28685771034bae92eeac514f9652a374bf57587b7a0e",
     "changes": "Portable CLI, public manifest paths, optional saved-log checks and filtered output; same independent family checks"
+  },
+  {
+    "file": "scripts/candidate_test_worker.py",
+    "release_sha256": "261008086aafc0975edde34237ab393d948a408e955c9ca830fa5bd92454260d",
+    "changes": "Generic saved-oracle worker with restricted network and file access"
+  },
+  {
+    "file": "scripts/plot_final_dynamic.py",
+    "release_sha256": "098174a0ce38f3190ca553daf47bd4efcbe18b47e3a1152c5879bcf03afbfd59",
+    "changes": "Three-model monochrome figures from saved historical trace CSVs"
   }
 ]

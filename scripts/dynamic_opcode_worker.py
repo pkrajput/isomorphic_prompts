@@ -18,7 +18,7 @@ import signal
 import sys
 import types
 
-from gemma_test_worker import restrict_network
+from candidate_test_worker import restrict_network
 from dynamic_native_collector import NativeCollector
 
 

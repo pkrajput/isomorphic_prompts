@@ -19,9 +19,9 @@ unzip /path/to/datasets_iso.zip -d datasets/release
 ```
 
 The separate dataset archive contains benchmark JSONL files under `BigOBench/`,
-`Effibench/`, and `mbpp/`, plus `manifests/` and frozen comparison payloads under
-`followup/`. Set `--release-root` below to the extracted directory containing
-these folders. Consult the archive's `SOURCE_AND_LICENSE_STATUS.json` and the
+`Effibench/`, and `mbpp/`, plus cohort masks under `manifests/` and validation
+files under `validation/`. Set `--release-root` below to the extracted directory
+containing these folders. Consult the archive's `SOURCE_AND_LICENSE_STATUS.json` and the
 original benchmark terms for data reuse.
 
 For Gemini generation, create a local `config.yaml` with `api_key: YOUR_API_KEY`.
@@ -86,36 +86,6 @@ python scripts/validate_io_datasets.py --archive-root /path/to/unfiltered/archiv
   --output evidence/revalidated_io
 ```
 
-## Gemma and one-sided comparisons
-
-The frozen comparison uses 50 distinct tasks per benchmark, shared across all
-six conditions. Copy the supplied payloads and designs into the runner's expected
-locations, then calibrate the one-sided harness:
-
-```sh
-mkdir -p evidence
-cp -R datasets/release/followup/gemma_architecture_followup evidence/
-cp -R datasets/release/followup/gemma_partial_contract_followup evidence/
-python scripts/analyze_gemma_partial_followup.py --calibrate
-```
-
-Set `GOOGLE_API_KEY` or `GEMINI_API_KEY`, then run
-`python scripts/run_gemma_followup.py --models MODEL_KEY` and
-`python scripts/run_gemma_partial_followup.py --models MODEL_KEY`, selecting model
-keys from the copied `design.json` files. Analyze the generated records with
-`scripts/analyze_gemma_followup.py` and `scripts/analyze_gemma_partial_followup.py`.
-
-The archive's `iso_affine_encode_only` and `iso_affine_decode_only` files are
-compatibility exports of this 50-task cohort. Use the frozen-payload runners
-above for the one-sided comparison. Internal condition keys `Enc-only` and
-`Dec-only` mean Out-only and In-only, respectively. The legacy pipeline flag
-`--iso_dec_only` instead runs **oracle-assisted Full ISO**, with decoded examples
-and encoded outputs.
-
-Original worked examples remain in the transformed prompts. For BigOBench, Full
-ISO uses public/private tests, while Original additionally includes generated
-tests; account for this suite difference when interpreting comparisons.
-
 ## Opcode analysis
 
 `opcode_analysis/` provides recursive static disassembly counts. These describe
@@ -144,10 +114,8 @@ export EMSE_PYTHON314=/path/to/python3.14
 python scripts/run_dynamic_opcode_full.py --prepare-only
 python scripts/run_dynamic_opcode_full.py --workers 16
 python scripts/summarize_dynamic_opcode_full.py
-python scripts/plot_dynamic_opcode_full.py --paper
+python scripts/plot_final_dynamic.py
 ```
 
-Gemma tracing uses `scripts/run_gemma_dynamic_opcode.py`; combined plots use
-`scripts/plot_five_model_dynamic.py`. Both operate on locally generated records.
 Lightweight synthetic checks are available with
 `python -m unittest discover -s tests -v` and do not call model APIs.
